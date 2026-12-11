@@ -45,7 +45,7 @@ for(const width of [320,375,390,768,1440])test(`credit payoff controls and exist
  assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth),'no panel overflow');
  if(process.env.CREDIT_PAYOFF_SCREENSHOTS){fs.mkdirSync(process.env.CREDIT_PAYOFF_SCREENSHOTS,{recursive:true});await page.locator('#moneyInsights').screenshot({path:path.join(process.env.CREDIT_PAYOFF_SCREENSHOTS,`credit-${width}.png`)});}
  assert.equal(await page.evaluate(()=>localStorage.getItem('moneyAhead.v2')),before,'what-if controls leave saved budget untouched');
- await page.locator('#tabs [data-view="today"]').click();await page.locator('#subs [data-sub="goals"]').click();
+ await page.locator('#tabs [data-view="today"]').click();await page.locator('[data-act="more"]').click();await page.locator('#subs [data-sub="goals"]').click();
  assert.equal(await page.locator('#savDyn').isVisible(),false,'secondary Goals cards start collapsed');
  await page.locator('#savings .fold-btn').click();
  await page.locator('#savSlider').fill('5000');
@@ -60,6 +60,7 @@ for(const width of [375,1440])test(`credit lesson illustrations load and work of
  await page.goto(url);await page.locator('[data-act="startExample"]').click();
  await page.evaluate(async()=>{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;});
  await page.waitForFunction(()=>navigator.serviceWorker.controller);
+ await page.locator('[data-act="more"]').click();
  await page.locator('#tabs [data-view="learn"]').click();
  const before=await page.evaluate(()=>localStorage.getItem('moneyAhead.v2'));
  for(const id of ['credit101','creditcost','creditscore']){
@@ -76,6 +77,7 @@ for(const width of [375,1440])test(`credit lesson illustrations load and work of
  }
  assert.equal(await page.evaluate(()=>localStorage.getItem('moneyAhead.v2')),before);
  await context.setOffline(true);await page.reload();
+ await page.locator('[data-act="more"]').click();
  await page.locator('#tabs [data-view="learn"]').click();
  for(const id of ['credit101','creditcost','creditscore']){
   await page.locator(`[data-act="lesson"][data-id="${id}"]`).click();
@@ -90,6 +92,7 @@ for(const width of [320,375,1440])test(`thicker level indicator stays readable o
  const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'}),page=await context.newPage();
  await page.goto(url);await page.locator('[data-act="startExample"]').click();
  for(const view of ['today','plan','review','month','learn']){
+  if(["learn","month"].includes(view)) await page.locator('[data-act="more"]').click();
   await page.locator(`#tabs [data-view="${view}"]`).click();
   const track=page.locator('#moneyLevelRoot .ml-track');
   if(view==='today'){

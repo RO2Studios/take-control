@@ -63,25 +63,25 @@ test('review uses only the redesigned three expandable insight cards',()=>{
  assert.doesNotMatch(html,/<h2>Money insights<\/h2>/);
 });
 test('new credit fundamentals lessons contain correct quiz structure and are grouped',()=>{
- const src=html.match(/var LESSONS = (\[[^\n]*\]);/)[1];
- const lessons=JSON.parse(src);
- assert.equal(lessons.length,15);
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','academy.js'),'utf8'),ctx);
+ const {lessons,paths}=ctx.TakeControlAcademy;
+ assert.equal(lessons.length,25);
  for(const id of ['credit101','creditcost','creditscore']){
    const lesson=lessons.find(x=>x.id===id);
    assert.ok(lesson&&lesson.body.length>=3);
    assert.equal(lesson.q.options.length,3);
    assert.ok(lesson.q.answer>=0&&lesson.q.answer<3);
  }
- assert.ok(html.includes('Credit cards &amp; credit fundamentals'));
+ assert.ok(paths.some(p=>['credit101','creditcost','creditscore'].every(id=>p.ids.includes(id))));
 });
 test('UI stylesheet and offline cache stay in sync for this release',()=>{
  const css=fs.readFileSync(path.join(__dirname,'..','ui.css'),'utf8');
  const sw=fs.readFileSync(path.join(__dirname,'..','sw.js'),'utf8');
  assert.match(css,/\.mi-card\[open\] \.mi-chevron/);
  assert.match(css,/@media\(max-width:600px\)/);
- assert.ok(html.includes('href="ui.css?v=68"'));
- assert.ok(sw.includes("'ui.css?v=68'"));
- assert.ok(sw.includes('takecontrol-v68'));
+ assert.ok(html.includes('href="ui.css?v=72"'));
+ assert.ok(sw.includes("'ui.css?v=72'"));
+ assert.ok(sw.includes('takecontrol-v72'));
 });
 
 test('recognized merchants render distinct offline brand icons',()=>{
@@ -135,7 +135,7 @@ test('mobile navigation uses green background and white icon labels while deskto
  assert.match(css, /#tabs\.tabs \{\s*background: #15803d/);
  assert.match(css, /#tabs \.tab svg \{[\s\S]*?color: #ffffff/);
  assert.match(css, /#tabs \.tab\[aria-current="page"\] \{/);
- assert.ok(html.includes('href="ui.css?v=68"'));
+ assert.ok(html.includes('href="ui.css?v=72"'));
 });
 
 test('selected mobile tile inverts white background and green text and icon',()=>{
