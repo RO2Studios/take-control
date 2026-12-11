@@ -167,3 +167,37 @@ test('backup offers a destination choice and never fires the share sheet without
   assert.ok(!html.includes("try { backupFile(); } catch (e) {}"), 'reconcile no longer auto-fires a backup from a non-gesture');
   assert.equal((html.match(/class="hint backup-msg"/g) || []).length, 3, 'one status line per backup spot');
 });
+
+test('a purchase can cross the cushion and zero on different dates',()=>{
+ const r=evaluate(`(()=>{const s=base();s.buffer=5000;s.tx=[purchase(4800,TODAY+1),purchase(5000,TODAY+2)];
+ return purchaseImpact(s,TODAY,purchase(500));})()`);
+ assert.equal(r.firstShort.n,evaluate('TODAY+1'));
+ assert.equal(r.firstNegative.n,evaluate('TODAY+2'));
+ assert.equal(r.maximum,0);
+});
+test('retry respects category, daily allowance and cash on the chosen date',()=>{
+ assert.equal(evaluate('purchaseImpact(base(),TODAY,purchase(6000)).maximum'),3000);
+ assert.equal(evaluate('purchaseImpact(base(),TODAY,purchase(6000,TODAY+1)).maximum'),10000);
+ assert.equal(evaluate(`(()=>{const s=base();s.budget.cats[0].limit=5000;s.tx=[purchase(4000,TODAY+2)];
+ return purchaseImpact(s,TODAY,purchase(8000,TODAY+1)).maximum})()`),1000);
+});
+test('empty days do not win challenges or extend a streak, confirmed zero days do',()=>{
+ evaluate(`var habits=makeBlank();habits.challenge={id:'nospend',start:TODAY}`);
+ assert.equal(evaluate('challengeStatus(habits,TODAY+2).won'),false);
+ evaluate('checkIn(habits,TODAY);checkIn(habits,TODAY+1)');
+ assert.equal(evaluate('challengeStatus(habits,TODAY+2).won'),true);
+ assert.equal(evaluate('streakInfo(habits,TODAY+1).n'),2);
+ evaluate('habits.tx.push(purchase(1,TODAY+1))');
+ assert.equal(evaluate('confirmed(habits,TODAY+1)'),false);
+ assert.equal(evaluate('challengeStatus(habits,TODAY+2).won'),false);
+ evaluate('checkIn(habits,TODAY+9)');
+ assert.equal(evaluate('habits.milestones.returned'),true);
+ assert.equal(evaluate('streakInfo(habits,TODAY+9).n'),1);
+});
+test('seven financial steps require weekly consistency and personal goal confirmation',()=>{
+ evaluate(`var journey=makeBlank();journey.budget.done=true;journey.goals={ef:{base:100000,baseDay:TODAY,target:100000},picks:['debt']};
+ journey.reviews=[1,2,3,4].map(s=>({s}));
+ for(let m=1;m<=3;m++)for(let d=1;d<=22;d+=7)checkIn(journey,dayNum(2026,m,d));`);
+ assert.equal(evaluate('pathProgress(journey,TODAY).stage'),6);
+ assert.equal(evaluate("journey.completedGoals={debt:true};pathProgress(journey,TODAY).stage"),7);
+});

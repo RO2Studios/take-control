@@ -25,12 +25,13 @@ for(const width of [320,375,390,768,1440])test(`approved header, navigation and 
  await page.locator('.brand-home').focus();await page.keyboard.press('Enter');
  assert.equal(await page.locator('#v-plan').isVisible(),true,'home stays in setup until a budget exists');
  await page.locator('[data-act="startExample"]').click();
- await page.locator('#subs [data-sub="goals"]').click();
+ await page.locator('[data-act="more"]').click();await page.locator('#subs [data-sub="goals"]').click();
  await page.locator('.brand-home').focus();await page.keyboard.press('Enter');
  assert.equal(await page.locator('body').getAttribute('data-sub'),'spend','keyboard home exits the Goals subview');
  const before=await page.evaluate(()=>localStorage.getItem('moneyAhead.v2'));
  assert.equal(await page.locator('.brand-tagline').innerText(),'Your money. Your plan. Your control.');
  for(const view of ['today','plan','review','month','learn']){
+  if(["learn","month"].includes(view)) await page.locator('[data-act="more"]').click();
   await page.locator(`#tabs [data-view="${view}"]`).click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page fits');
   const h=await page.locator('header h1').boundingBox(),p=await page.locator('#profileBtn').boundingBox();
@@ -111,4 +112,151 @@ test('backup merge retains the newest avatar for each person and rejects externa
  await page.evaluate(s=>localStorage.setItem('moneyAhead.v2',JSON.stringify(s)),state);await page.reload();
  assert.equal(await page.locator('#profileBtn img').count(),0);assert.equal(await page.locator('#profileBtn').innerText(),'🧑🏽');
  await context.close();
+});
+
+test('daily check-in survives reload and purchase retry leaves the ledger alone',async()=>{
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ page.setDefaultTimeout(3500);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const capture=async name=>{if(process.env.DAILY_PREVIEW)await page.screenshot({path:path.join(process.env.DAILY_PREVIEW,name+'.png'),fullPage:false});};
+ await page.clock.setFixedTime(new Date(2026,11,11,12));
+ await page.goto(url);
+ await capture('welcome');
+ await page.locator('[data-act="startExample"]').click();
+ await capture('today');
+ const action=await page.locator('[data-act="openCheck"]').boundingBox();
+ assert.ok(action.y+action.height<770);
+ if(process.env.DAILY_PREVIEW)await page.locator('#pathRoot').screenshot({path:path.join(process.env.DAILY_PREVIEW,'progress.png')});
+ await page.locator('[data-act="checkIn"]').click();
+ await page.reload();
+ assert.match(await page.locator('#pathRoot').innerText(),/Checked in today/);
+ const ledger=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneyAhead.v2')).tx);
+ const initial=await ledger();
+ await page.locator('[data-act="openCheck"]').click();
+ await page.fill('#checkAmt','60');
+ await page.selectOption('#checkCat',{label:'Groceries'});
+ await page.click('#purchaseForm button[type=submit]');
+ await page.locator('#purchaseResult').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await capture('check');
+ await page.click('#purchaseResult [data-act="tryLimit"]');
+ assert.match(await page.innerText('#purchaseResult'),/fits your current plan/);
+ assert.deepEqual(await ledger(),initial);
+ await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('moneyAhead.v2'));s.sample=false;localStorage.setItem('moneyAhead.v2',JSON.stringify(s));});
+ await page.reload();
+ await page.click('[data-act="backupSettings"]');
+ assert.ok(await page.isVisible('#v-settings #bkProtect'));
+ assert.deepEqual(errors,[]);
+ await page.close();
+});
+
+test('Academy practice stays local, quizzes allow retries and earned badges survive reload', async()=>{
+ const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+ page.setDefaultTimeout(4000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const capture=async name=>{if(process.env.ACADEMY_PREVIEW)await page.screenshot({path:path.join(process.env.ACADEMY_PREVIEW,name+'.png')});};
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneyAhead.v2')));
+ await page.goto(url);
+ await page.click('[data-act="startExample"]');
+ await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('moneyAhead.v2'));
+  s.learned={zero:1,balance:1,needs:1,paycheck:1};
+  s.checkins={};
+  const now=new Date(),day=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
+  for(let n=day-5;n<day;n++){
+   const spent=s.tx.filter(t=>!t.goal && t.day===n && t.type==='out').reduce((v,t)=>v+t.amt,0);
+   s.checkins[n]={spent,allowance:15000};
+  }
+  localStorage.setItem('moneyAhead.v2',JSON.stringify(s));
+ });
+ await page.reload();
+ await page.locator('#pathRoot').evaluate(el=>el.scrollIntoView({block:'center'}));
+ if(process.env.ACADEMY_PREVIEW)await page.locator('#pathRoot').screenshot({path:path.join(process.env.ACADEMY_PREVIEW,'progress.png')});
+ assert.match(await page.innerText('#pathRoot'),/4 \/ 25 lessons/);
+ await page.click('#pathRoot [data-act="academyStart"]');
+ assert.ok(await page.isVisible('#learn .lesson-open'));
+ await page.click('.academy-back');
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await capture('academy');
+ const before=await read();
+ await page.click('.academy-path:first-of-type .practice summary');
+ const practice=page.locator('.academy-path').first().locator('.practice');
+ await practice.locator('button').first().click();
+ assert.match(await practice.innerText(),/15.00/);
+ await practice.locator('button').nth(1).click();
+ assert.match(await practice.innerText(),/35.00/);
+ await practice.evaluate(el=>el.scrollIntoView({block:'center'}));
+ await capture('scenario');
+ assert.deepEqual(await read(),before);
+ await page.click('#learn [data-id="irregular"]');
+ await page.click('[data-act="lessonPick"][data-i="1"]');
+ assert.equal((await read()).learned.irregular,undefined);
+ await page.click('[data-act="lessonPick"][data-i="0"]');
+ assert.match(await page.innerText('.academy-win'),/Budget Builder earned/);
+ await page.locator('.academy-win svg').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+ await capture('badge');
+ assert.deepEqual((await read()).tx,before.tx);
+ await page.reload();
+ assert.equal((await read()).learned.irregular,1);
+ await page.click('[data-act="more"]');
+ await page.click('#tabs [data-view="learn"]');
+ assert.match(await page.innerText('#learn'),/1 of 5 badges/);
+ assert.deepEqual(errors,[]);
+ await page.close();
+});
+
+test('medals reflect confirmed challenge wins, survive clearing and remain accessible offline',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:844}});
+ const page=await ctx.newPage();
+ page.setDefaultTimeout(5000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const capture=async name=>{if(process.env.MEDAL_PREVIEW)await page.screenshot({path:path.join(process.env.MEDAL_PREVIEW,name+'.png')});};
+ await page.goto(url);
+ await page.click('[data-act="startExample"]');
+ await page.evaluate(async()=>{
+  await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  const s=JSON.parse(localStorage.getItem('moneyAhead.v2'));
+  const d=new Date(),today=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+  const start=today-d.getDay()-8;
+  s.checkins={};
+  for(let n=start;n<start+8;n++){
+   s.tx=s.tx.filter(t=>t.day!==n);
+   s.checkins[n]={spent:0,allowance:4000};
+  }
+  s.challenge={id:'nospend',start};
+  s.milestones.chal=1;
+  localStorage.setItem('moneyAhead.v2',JSON.stringify(s));
+ });
+ await page.reload();
+ const open=async()=>{await page.click('[data-act="more"]');await page.click('#moreMenu [data-view="achievements"]');};
+ await open();
+ const before=await page.evaluate(()=>localStorage.getItem('moneyAhead.v2'));
+ assert.equal(await page.locator('.medal-tile').count(),32);
+ assert.equal(await page.locator('.medal-tile.earned[data-id="nospend"]').count(),1);
+ assert.equal(await page.locator('.medal-tile.upcoming[data-id="cook"]').count(),1);
+ for(const width of [320,768,1440,390]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await capture('collection');
+ await page.click('[data-id="earned"][data-act="filterMedals"]');
+ assert.equal(await page.locator('.medal-tile.upcoming').count(),0);
+ await capture('earned');
+ await page.click('.medal-tile[data-id="s7"]');
+ await page.locator('#medalDetail svg').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+ await capture('streak');
+ await page.click('#medalDetail .btn');
+ await page.click('[data-id="upcoming"][data-act="filterMedals"]');
+ assert.equal(await page.locator('.medal-tile.earned').count(),0);
+ await page.click('.medal-tile[data-id="cook"]');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('moneyAhead.v2')),before);
+ await page.click('[data-act="goChallenges"]');
+ await page.click('[data-act="chalStop"]');
+ await ctx.setOffline(true);await page.reload();await open();
+ assert.equal(await page.locator('.medal-tile.earned[data-id="nospend"]').count(),1);
+ for(const sheet of ['savings','path','habit','academy']){
+  assert.ok(await page.evaluate(async s=>!!await caches.match('icons/'+s+'-medals.png'),sheet));
+ }
+ assert.deepEqual(errors,[]);
+ await ctx.close();
 });

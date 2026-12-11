@@ -725,3 +725,148 @@ details.add-fold>summary{list-style:none;cursor:pointer;display:flex;align-items
 details.add-fold>summary::-webkit-details-marker{display:none;}
 details.add-fold[open]>summary{border-color:var(--line);color:var(--ink-2);margin-bottom:12px;}
 details.add-fold>summary:focus-visible{outline:3px solid #15803d;outline-offset:2px;}
+
+/* Daily decisions and confirmed progress */
+#tabs.tabs { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#moreMenu { color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:22px; width:min(360px,92vw); padding:18px; margin:auto; }
+#moreMenu::backdrop { background:#08281f88; }
+#moreMenu[open],#moreMenu #subs { display:grid; gap:10px; }
+#moreMenu #subs { grid-template-columns:1fr 1fr; margin:0; border:0; }
+#moreMenu #subs button { background:var(--surface-2); color:var(--ink); border-radius:12px; padding:10px; font-size:15px; border:0; }
+#moreMenu svg,#moreMenu small { display:none; }
+#planRoot .intro {max-width:440px;margin:auto;padding:22px}
+.intro>svg {width:100%;display:block;margin-bottom:22px}
+.intro h2 {font-size:32px;line-height:1.1;letter-spacing:-.04em}
+.intro>.btn,.path .btn,#homeActions .btn,.purchase-verdict .btn {width:100%;margin-top:12px}
+.intro>details:first-of-type>summary {background:var(--pos-bg);color:var(--accent);text-align:center;padding:14px;border-radius:12px}
+#daily {background:#104933;color:white;border-radius:22px}
+#daily .lbl,#daily .daily-stats dt,#daily .cash-status p,#daily .hint {color:#d8efe0}
+#daily .daily-amount,#daily dd,#daily .balance-match,#daily .link,#daily .status-line {color:white}
+#daily .neg,#daily .cash-warning .status-line {color:#ffdc9e}
+#daily .meter {background:#457661}
+#daily .meter i {background:#92ed99}
+#daily .balance-match {background:transparent}
+#daily .cash-status,#daily .daily-stats>div {border-color:#ffffff40}
+#homeActions .btn:first-child {margin-top:0;background:#13763b;color:white}
+#homeActions .btn.alt {background:#e1f3e6;color:#10592f}
+.path {padding:17px;border-radius:18px;background:var(--surface);border:1px solid var(--line);font-size:14px;line-height:1.5}
+.path>b {font-size:17px}
+.path .meter {margin:12px 0}
+.path p {margin:6px 0}
+.path li {margin-bottom:8px}
+.path .chip {white-space:normal}
+#backupNudge:not(:empty){display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 4px;font-size:13px}
+#backupNudge button {min-height:44px}
+body[data-view="today"]:is([data-sub="check"],[data-sub="entry"]) #moneyLevelRoot {display:none}
+#sampleBanner {padding:7px 10px;gap:6px;flex-wrap:nowrap;margin-bottom:12px}
+#sampleBanner .btn {width:auto;font-size:12px;padding:0 9px;min-height:40px}
+#todayGrid + #moneyLevelRoot {margin:14px auto 20px;order:3}
+#dailyExtras .path .lbl {margin-bottom:4px}
+
+@media(max-width:899px) {
+ body[data-sub="spend"] #daily {order:-2}
+ body[data-sub="spend"] #homeActions {order:-1}
+}
+
+/* Academy paths, practice and progress */
+#learn {max-width:720px;margin:auto;line-height:1.5}
+.academy-hero {background:linear-gradient(120deg,#0d392c,#15614a);color:white;border-radius:22px;padding:22px;position:relative;overflow:hidden}
+.academy-hero::after {content:"";position:absolute;width:165px;height:165px;right:-65px;top:-70px;border:17px solid #ffffff13;border-radius:50%;box-shadow:0 0 0 17px #ffffff0b,0 0 0 36px #ffffff08;pointer-events:none}
+.academy-hero>div:first-child {font-size:11px;letter-spacing:2px;color:#baf7ce;font-weight:750}
+.academy-hero h2 {font-size:34px;letter-spacing:-1px;margin:0;color:white}
+.academy-hero p {font-size:14px;margin:7px 0 12px}
+.academy-hero .meter {background:#ffffff40}
+.academy-hero .meter i {background:#96eea3}
+.academy-guide {font-size:14px;margin:16px 4px;color:var(--ink-2)}
+.academy-path,.academy-next,#learn>.practice {background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.academy-title,.academy-win,.academy-top,.academy-start {display:flex;align-items:center;gap:12px}
+.academy-title>div,.academy-top .meter {flex:1;min-width:0}
+.academy-top,.academy-start {justify-content:space-between}
+.academy-top {font-size:13px;flex-wrap:wrap;gap:5px 10px}
+.academy-top .meter {margin:0;height:7px}
+.academy-title h3 {font-size:18px;margin:0;line-height:1.2;letter-spacing:-.4px}
+.academy-badge {width:60px;flex:none}
+.academy-path small,.academy-next p,.academy-top span,.practice small {font-size:13px;color:var(--ink-2)}
+.academy-path .lrow {border-radius:12px;padding:10px;width:100%;white-space:normal}
+.academy-path .lrow:hover {border-color:var(--accent)}
+.academy-next p {margin:6px 0 10px}
+.academy-start {text-align:left;width:100%;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;font-weight:650}
+.academy-start small {display:block;color:var(--accent);font-size:13px;margin-top:4px}
+.academy-start>span:last-child {font-size:22px;color:var(--accent)}
+.academy-next .link,.academy-back {min-height:44px}
+.academy-next {padding-bottom:4px}
+.academy-win {margin:14px 0;padding:14px;background:var(--pos-bg);border-radius:14px;color:var(--pos);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.academy-win svg{animation:badgeArrival .45s ease-out}}
+@keyframes badgeArrival{from{opacity:0;transform:scale(.65) rotate(-18deg)}to{opacity:1;transform:none}}
+.practice summary {color:var(--accent);cursor:pointer;padding:10px 0;font-weight:650}
+.practice p,.lesson-open p {line-height:1.55}
+.practice .chip,.lesson-open .chip {border-radius:12px;white-space:normal;line-height:1.4}
+.practice [aria-pressed=true],.lesson-open .chip.on {background:#12613f;color:white;opacity:1}
+.practice-result:not(:empty) {padding:14px;border-radius:12px;background:var(--surface-2);margin:10px 0}
+.practice-result strong {font-size:25px;display:block}
+.practice-result p {margin-bottom:0}
+#learn .lesson-open h3 {font-size:22px;line-height:1.2}
+@media(max-width:370px){.academy-path {padding:12px}.academy-badge{width:46px}.academy-title{gap:8px}}
+.lesson-source {display:inline-block;color:var(--accent);font-size:13px;padding:6px 0;text-decoration:underline}
+.step-meter {display:flex;gap:3px;flex:1;margin:12px 0}
+.step-meter span {flex:1;height:12px;background:var(--line);border-radius:3px;overflow:hidden}
+.step-meter i {display:block;background:var(--brand);height:100%}
+.path .academy-next {border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0;margin-bottom:0}
+.path .academy-top {font-size:14px}
+.academy-badge {display:block;overflow:hidden;aspect-ratio:1;filter:drop-shadow(0 2px 2px #42280024)}
+.academy-title .academy-badge {width:clamp(54px,17vw,76px)}
+.academy-hero .academy-badge {position:absolute;top:12px;right:18px;width:76px;z-index:1}
+.academy-brand {display:inline-flex;align-items:center;gap:6px}
+.academy-brand .academy-badge {width:26px}
+.academy-win {flex-direction:column;text-align:center}
+.academy-win b {font-size:18px}
+.academy-win .academy-badge {width:112px}
+@media(max-width:365px){.academy-hero .academy-badge{width:56px;right:12px;top:20px}}
+
+/* Medal collection */
+#achievementsRoot {max-width:900px;margin:auto}
+.medal-hero h2 {font-size:clamp(21px,5.6vw,32px);line-height:1.25;margin:5px 0}
+.medal-hero .academy-badge {width:72px;right:12px;top:12px}
+.medal-hero p {margin-right:52px}
+.medal-filters {display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px;margin-top:14px}
+.medal-filters button {flex:1;background:transparent;color:var(--ink-2);border:0;border-radius:12px;font-size:13px;min-height:44px;padding:4px;font-weight:650}
+.medal-filters button[aria-pressed=true] {color:white;background:#10643f}
+.medal-group {margin:22px 0}
+.medal-group h3 {display:flex;justify-content:space-between;align-items:center;font-size:18px;letter-spacing:-.4px;margin:0 0 10px}
+.medal-group h3 small {font-size:13px;color:var(--ink-2);letter-spacing:0}
+.medal-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.medal-tile {background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:17px;display:flex;align-items:center;flex-direction:column;padding:14px 5px 12px;gap:6px;line-height:1.25}
+.medal-tile.earned {border-color:#c5a34b88}
+.medal-tile b {font-size:14px}
+.medal-tile small {font-size:12px;color:var(--ink-2);margin-top:auto}
+.medal-tile.earned small {color:var(--accent);font-weight:700}
+.medal-tile:hover,.medal-tile:focus-visible {border-color:var(--accent)}
+.medal-tile .academy-badge {width:min(85%,98px)}
+.upcoming .academy-badge {filter:grayscale(1) contrast(.72) brightness(1.15) drop-shadow(0 2px 2px #25334825)}
+.upcoming {position:relative}
+.upcoming::after {content:"";position:absolute;left:50%;top:14px;width:min(85%,98px);aspect-ratio:1;transform:translateX(-50%);clip-path:circle(44%);background:repeating-linear-gradient(120deg,#eef5ff25 0 1px,transparent 1px 3px),linear-gradient(125deg,#92aac550,transparent 40%,#f3faff60 53%,#829ab53b 72%);pointer-events:none}
+#medalDetail {width:min(92vw,365px);margin:auto;border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--ink);padding:24px;text-align:center}
+#medalDetail::backdrop {background:#041e18a8}
+#medalDetail .academy-badge {width:172px;margin:0 auto 20px}
+#medalDetail .upcoming::after {width:172px;top:0}
+#medalDetail h2 {margin:8px 0}
+#medalDetail p {line-height:1.5;font-size:15px}
+#medalDetail .btn {width:100%;margin-top:14px}
+.medal-strip,.step-heading {display:flex;align-items:center;gap:8px;margin:8px 0}
+.step-heading {font-size:17px;line-height:1.25}
+.step-heading .academy-badge {width:52px}
+.medal-strip .academy-badge {width:min(22%,68px)}
+#challengeBox .academy-badge {float:left;margin:0 10px 6px 0;width:50px}
+#challengeBox .chip {border-radius:14px;white-space:normal}
+#challengeBox .prog {display:flow-root}
+.medal-link {min-height:40px}
+@media(max-width:520px){
+ .medal-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .medal-tile b {font-size:12px}
+ .medal-tile .academy-badge,.medal-tile.upcoming::after {width:min(23vw,92px)}
+ .medal-tile small {font-size:11px}
+ .medal-hero {padding:16px}
+ .medal-hero .academy-badge {width:16vw}
+}
+@media(max-width:360px){.medal-hero h2{font-size:19px}.medal-filters button{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){#medalDetail[open] .earned svg {animation:badgeArrival .35s ease-out}}
