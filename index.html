@@ -357,10 +357,11 @@ input[type=file] { font-size: 14px; }
 .install .row-a { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 </style>
 <style>html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-text-size-adjust:100%}body{margin:0;min-height:100vh;-webkit-tap-highlight-color:transparent}button{-webkit-appearance:none;appearance:none}</style>
-<link rel="stylesheet" href="ui.css?v=72">
+<link rel="stylesheet" href="ui.css?v=73">
 <script src="money-insights.js"></script>
 <script src="money-levels.js"></script>
 <script src="academy.js?v=70"></script>
+<script src="coach.js?v=73"></script>
 </head>
 <body>
 
@@ -410,7 +411,7 @@ input[type=file] { font-size: 14px; }
         <button type="button" data-act="sub" data-sub="spend">Overview</button>
         <button type="button" data-act="sub" data-sub="goals">Goals</button>
         <button type="button" data-act="sub" data-sub="outlook">Forecast</button>
-        <button type="button" data-act="sub" data-sub="bank">Bank match</button>
+        <button type="button" data-act="balanceOpen">Balance check</button>
       </nav>
       <button class="btn alt" type="button" data-act="tab" data-view="month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><b>Month</b><small>Reset</small></button>
     <button class="btn alt" type="button" data-act="tab" data-view="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/></svg><b>Take Control Academy</b><small>Lessons</small></button>
@@ -425,7 +426,13 @@ input[type=file] { font-size: 14px; }
 
     <section id="v-today" data-v="today" hidden>
 
+      <div id="todayStrip"></div>
       <div class="grid" id="todayGrid">
+        <section class="card coach-card" id="dailyCoach" data-sub="spend" aria-labelledby="dailyCoachH">
+          <h2 id="dailyCoachH" class="sr-only" tabindex="-1">Today’s check-in</h2>
+          <div id="dailyCoachDyn" aria-live="polite"></div>
+        </section>
+        <section class="card" id="coachGoal" data-sub="spend" aria-label="Your goal"><div id="coachGoalDyn"></div></section>
         <section class="card" id="daily" data-sub="spend" aria-labelledby="dailyH">
           <h2 id="dailyH" class="sr-only" tabindex="-1">Today’s budget</h2>
           <div id="dailyDyn"></div>
@@ -435,8 +442,8 @@ input[type=file] { font-size: 14px; }
           <div class="lbl" id="dayUpcomingH">Coming up</div><div id="dayUpcomingDyn"></div>
         </section>
         <section class="card home-actions" id="homeActions" data-sub="spend" aria-label="Money actions">
-          <button class="btn" type="button" data-act="openCheck">Check a purchase →</button>
           <button class="btn alt primary-add" type="button" data-act="quickAdd">＋ Log a purchase</button>
+          <button class="btn alt" type="button" data-act="openCheck">Check a purchase →</button>
           <button class="link forecast-link" type="button" data-act="sub" data-sub="outlook">View forecast <span aria-hidden="true">›</span></button>
         </section>
         <section class="card" id="dailyExtras" data-sub="spend" aria-label="Progress and habits"><div id="pathRoot"></div><div id="backupNudge"></div><details><summary>Challenges and habits</summary><div id="dailyExtrasDyn"></div></details></section>
@@ -956,15 +963,17 @@ function streakInfo(s,today) {
   for (const t of s.tx) if (!t.goal && t.type==='out') totals.set(t.day,(totals.get(t.day)||0)+t.amt);
   const days = Object.keys(s.checkins || {}).map(Number)
     .filter(n=>Number.isInteger(n) && n<=today && s.checkins[n]?.spent===(totals.get(n)||0)).sort((a,b)=>a-b);
-  let n=0, best=0, prior=null;
+  // A day over the allowance pauses the streak and so does one missed day. Two missed days in a row reset it.
+  let n=0, best=0, prior=null, over=false;
   for (const d of days) {
-    if (d!==prior+1) n=0;
-    n=s.checkins[d].spent<=s.checkins[d].allowance ? n+1 : 0;
+    if (prior!=null && d-prior>2) n=0;
+    over=s.checkins[d].over===true || s.checkins[d].spent>s.checkins[d].allowance;
+    if (!over) n+=1;
     best=Math.max(best,n);
     prior=d;
   }
-  if (prior<today-1) n=0;
-  return {n,best,tracked:days.length,today:prior===today && n>0,paused:prior===today && !n,days};
+  if (prior==null || prior<today-2) n=0;
+  return {n,best,tracked:days.length,today:prior===today && !over,paused:prior===today && over,days};
 }
 function checkIn(s,today) {
   const dp=dayPlan(s,today);
@@ -1289,7 +1298,17 @@ function nextTarget(state) {
     ['checkins', 'completedGoals', 'rules', 'imported', 'saved', 'learned', 'milestones', 'paydays', 'deleted', 'remind'].forEach(function (k) { if (s[k] != null && (typeof s[k] !== 'object' || Array.isArray(s[k]))) delete s[k]; });
     if (!Number.isInteger(s.pathStage) || s.pathStage<0 || s.pathStage>7) delete s.pathStage;
     if (!Number.isSafeInteger(s.fundHigh) || s.fundHigh<0) delete s.fundHigh;
+    if (s.answers != null && (typeof s.answers !== 'object' || Array.isArray(s.answers))) delete s.answers;
+    for (const [key,row] of Object.entries(s.answers||{})) {
+      const tok=v=>v==null || (typeof v==='string' && /^[a-z0-9-]{1,32}$/.test(v)), yn=v=>v==null || v==='y' || v==='n';
+      if (!/^\d{1,6}$/.test(key) || !row || typeof row!=='object' || Array.isArray(row) || !tok(row.q2) || !tok(row.why) || !yn(row.a2)) { delete s.answers[key]; continue; }
+      s.answers[key]={q2:row.q2||undefined,a2:row.a2||undefined,why:row.why||undefined};
+    }
+    const cents=v=>v==null || (Number.isSafeInteger(v) && Math.abs(v)<=1e11);
+    if (s.balances != null) s.balances=(Array.isArray(s.balances)?s.balances:[]).filter(r=>r && typeof r==='object' && Number.isSafeInteger(r.day) && r.day>=0 && r.day<1e6 && cents(r.checking) && cents(r.savings) && cents(r.debt))
+      .map(r=>({day:r.day,checking:r.checking??null,savings:r.savings??null,debt:r.debt??null})).sort((a,b)=>a.day-b.day).slice(-260);
     for (const [key,row] of Object.entries(s.checkins||{})) {
+      if (row && typeof row==='object' && row.over!==true) delete row.over;
       if (!/^\d{1,6}$/.test(key) || !Number.isSafeInteger(row?.spent) || !Number.isSafeInteger(row?.allowance) || row.spent<0 || row.allowance<0) delete s.checkins[key];
     }
     if (s.budget.months != null && (typeof s.budget.months !== 'object' || Array.isArray(s.budget.months))) s.budget.months = {};
@@ -1334,12 +1353,7 @@ function nextTarget(state) {
     root.hidden=false;
     var p=TakeControlLevels.progress(state);
     if(cur!=='today'){
-      var nx=p.remaining&&p.remaining[0];
-      root.innerHTML='<button class="ml-strip" type="button" data-act="levelOpen" aria-label="Level '+p.level+', '+esc(p.current.name)+', '+p.percent+' percent.'+(nx?' Next: '+esc(nx.title)+'.':'')+' Open your journey">'+
-        '<span class="ml-strip-icon" style="--stage:'+p.current.color+'">'+moneyLevelBadge(p.current.icon)+'</span>'+
-        '<span class="ml-strip-body"><span class="ml-strip-top"><b>Level '+p.level+' · '+p.percent+'%</b><span class="ml-strip-track"><span style="width:'+p.percent+'%"></span></span></span>'+
-        '<span class="ml-strip-next">'+(nx?'Next: <b>'+esc(nx.title)+'</b>':'Top level reached. Keep the habits going.')+'</span></span>'+
-        '<span class="plan-chev" aria-hidden="true">›</span></button>';
+      root.innerHTML=levelStripHTML(p);
       return;
     }
     var expanded=false;try{expanded=localStorage.getItem('moneyAhead.levelExpanded')==='1';}catch(e){}
@@ -1898,7 +1912,7 @@ function nextTarget(state) {
     var tight = out && result.dailyLeft != null && result.dailyLeft < 0;
     var warn = short || over || tight, title, reason;
     if (short) {
-      title = result.low.bal < 0 ? 'Wait — cash gets tight' : 'Wait — protect your cushion';
+      title = result.low.bal < 0 ? 'Wait. Cash gets tight' : 'Wait. Protect your cushion';
       reason = result.low.bal < 0 ? 'Your projected account balance would fall below zero on ' + dLong(result.firstNegative.n) + '.' : 'Your projected balance would fall below your ' + fmtC(result.buffer) + ' cushion on ' + dLong(result.firstShort.n) + '.';
     } else if (over) { title = 'This exceeds your category budget'; reason = purchase.cat + ' would be ' + fmtC(-result.categoryLeft) + ' over its ' + monthName(result.categoryMonth) + ' limit, including planned purchases.'; }
     else if (tight) { title = 'This uses more than today’s allowance'; reason = 'You would be ' + fmtC(-result.dailyLeft) + ' over today’s budget. Your forecast still covers scheduled bills.'; }
@@ -2528,13 +2542,16 @@ function nextTarget(state) {
     if (matchDay > V.today) matchDay = null;
     var matchText = state.sample ? 'Example bank balance' : matchDay == null ? 'Match your bank balance' : matchDay === V.today ? 'Bank balance matched today' : matchDay === V.today - 1 ? 'Bank balance matched yesterday' : 'Bank balance matched ' + dShort(matchDay);
     var pct = dp.allowance > 0 ? Math.max(0, Math.min(1, dp.left / dp.allowance)) * 100 : 0;
-    var value = dp.total > 0 ? fmtC(dp.left) : '—';
+    var value = dp.total > 0 ? fmt(dp.left) : '--';
     el.innerHTML = '<div class="lbl">Today’s budget</div><div class="daily-amount' + (dp.left < 0 ? ' neg' : '') + '">' + value + '</div>' +
       '<p class="daily-caption">' + (dp.left < 0 ? 'over today’s allowance' : 'left to spend') + '</p>' +
       (dp.total > 0 ? '<div class="meter" role="img" aria-label="' + esc(fmtC(Math.max(0, dp.left)) + ' remaining of ' + fmtC(dp.allowance)) + '"><i style="width:' + pct.toFixed(1) + '%"></i></div><dl class="daily-stats"><div><dt>Daily allowance</dt><dd>' + fmtC(dp.allowance) + '</dd></div><div><dt>Spent</dt><dd>' + fmtC(dp.spentToday) + '</dd></div></dl>' : '<p class="hint">Set everyday spending limits in Plan to see your daily budget.</p><button class="link" type="button" data-act="tab" data-view="plan">Set spending limits</button>') +
       '<div class="cash-status ' + (short ? 'cash-warning' : '') + '"><div class="status-line">' + icon(status) + '<b>' + statusText + '</b></div><p>' + esc(detail) + '</p><button class="balance-match" type="button" data-act="gomatch">' + icon('bank') + '<span>' + esc(matchText) + '</span><span aria-hidden="true">›</span></button></div>';
     const showPath=$('#pathRoot details')?.open;
-    $('#pathRoot').innerHTML=streakLine();
+    $('#pathRoot').innerHTML='<div class="path">'+lessonOfDay()+'<button class="link medal-link" data-act="tab" data-view="achievements">My Achievements →</button></div>';
+    var logger=state.tx.some(function(t){return !t.goal && t.type==='out' && t.day>=V.today-14 && t.day<=V.today;});
+    $('#daily').classList.toggle('coach-hide',!logger);
+    renderDailyCoach();
     if(showPath) $('#pathRoot details').open=true;
     $('#backupNudge').innerHTML=state.sample?'':'<span>'+(state.lastBackupDay==null?'No backup yet':'Last backup · '+dLong(state.lastBackupDay))+'</span> <button class="link" data-act="backupSettings">'+(!state.lastBackupDay||V.today-state.lastBackupDay>=14?'Back up now':'Backup options')+'</button>';
     var extras = $('#dailyExtras > details'); if (extras) { var pref = null; try { pref = localStorage.getItem('moneyAhead.extrasOpen'); } catch (e) {} extras.open = pref != null ? pref === '1' : (state.startDay != null && V.today - state.startDay < 14); }
@@ -2568,7 +2585,7 @@ function nextTarget(state) {
       { n: 2, t: 'Log one spend', ok: state.tx.some(function (t) { return !t.goal && !t.bank && t.type === 'out'; }), act: 'focusAdd', btn: 'Log a spend' },
       { n: 3, t: 'Read your first lesson', ok: Object.keys(state.learned || {}).length > 0 || !!(window.__read && Object.keys(window.__read).length), act: 'tab', view: 'learn', btn: 'Open Learn' },
       { n: 4, t: 'Invite your accountability partner', ok: !!state.partner, act: 'tab', view: 'plan', btn: 'Add a partner' },
-      { n: 5, t: 'First Saturday reconcile', ok: state.lastImportDay != null, act: 'sub', sub: 'bank', btn: 'Open Reconcile' }
+      { n: 5, t: 'First weekly balance check', ok: (state.balances || []).length > 0, act: 'balanceOpen', btn: 'Check my balances' }
     ];
     var allDone = steps.every(function (x) { return x.ok; });
     if (allDone || dayN > 10) { if (allDone) { state.weekDone = true; save(); } return allDone ? '' : ''; }
@@ -2577,7 +2594,92 @@ function nextTarget(state) {
       '<ol>' + steps.map(function (x) { return '<li class="' + (x.ok ? 'done' : x === now ? 'now' : '') + '"><span class="n">' + (x.ok ? '\u2713' : x.n) + '</span>' + esc(x.t) + '</li>'; }).join('') + '</ol>' +
       '<div class="actions" style="margin-top:12px"><button class="btn" type="button" data-act="' + now.act + '"' + (now.view ? ' data-view="' + now.view + '"' : '') + (now.sub ? ' data-sub="' + now.sub + '"' : '') + '>' + now.btn + '</button></div></section>';
   }
-  function bankNudge() { if (state.sample) return ''; var since = state.lastImportDay == null ? null : V.today - state.lastImportDay, sat = new Date(V.today * DAY).getUTCDay() === 6; if (!(sat && since !== 0) && !(since != null && since >= 8)) return ''; return '<p class="hint" style="margin-top:12px"><button class="link" type="button" data-act="sub" data-sub="bank" style="padding:0;min-height:0">' + (sat ? 'Saturday reconcile is due. Bring in this week\'s bank transactions.' : 'It has been ' + since + ' days since your last reconcile.') + '</button></p>'; }
+
+  function levelStripHTML(p){
+    var nx=p.remaining&&p.remaining[0];
+    return '<button class="ml-strip" type="button" data-act="levelOpen" aria-label="Level '+p.level+', '+esc(p.current.name)+', '+p.percent+' percent.'+(nx?' Next: '+esc(nx.title)+'.':'')+' Open your journey">'+
+        '<span class="ml-strip-icon" style="--stage:'+p.current.color+'">'+moneyLevelBadge(p.current.icon)+'</span>'+
+        '<span class="ml-strip-body"><span class="ml-strip-top"><b>Level '+p.level+' · '+p.percent+'%</b><span class="ml-strip-track"><span style="width:'+p.percent+'%"></span></span></span>'+
+        '<span class="ml-strip-next">'+(nx?'Next: <b>'+esc(nx.title)+'</b>':'Top level reached. Keep the habits going.')+'</span></span>'+
+        '<span class="plan-chev" aria-hidden="true">›</span></button>';
+  }
+  /* ---- Daily coach: one or two questions a day, a weekly balance check, and the goal in view ---- */
+  var coachBalSkip = null, coachBalOpen = false;
+  function coachCtx() {
+    var t = V.today, dp = dayPlan(state, t), ps = paycheckSplit(state, t), pd = paydayInfo(state, t + 1);
+    return { day: t, dow: new Date(t * DAY).getUTCDay(), spentToday: dp.spentToday, allowance: dp.allowance, fmt: fmt,
+      isPayday: !!(ps && ps.day === t && ps.amt), daysToPayday: pd && pd.next === t + 1 ? 1 : null,
+      autoSave: state.recs.some(function (r) { return r.type === 'out' && r.cat === 'Savings'; }) ? 1 : 0,
+      hasCards: state.recs.some(function (r) { return r.kind === 'credit'; }), hasSubs: state.recs.some(function (r) { return r.kind === 'subscription'; }), hasPartner: !!state.partner };
+  }
+  function coachMedal(id, earned) { return '<span class="coach-medal">' + medalIcon(id, earned) + '</span>'; }
+  function coachLesson(id, label) {
+    var L = id && academy.byId[id]; if (!L || state.learned[id]) { var rec = suggestedLesson(); L = rec && rec.lesson; }
+    if (!L) return '';
+    return '<button class="coach-lesson" type="button" data-act="lesson" data-id="' + esc(L.id) + '"><small>' + esc(label) + '</small><b>' + esc(L.title) + '</b><span>' + L.min + ' min · Start lesson →</span></button>';
+  }
+  function coachStreakHTML(sk) {
+    var next = sk.n < 7 ? ['s7', 7] : sk.n < 30 ? ['s30', 30] : null;
+    return '<div class="coach-result">' + (next ? coachMedal(next[0], false) : coachMedal('s30', true)) + '<div><b>' + (sk.paused ? (sk.n ? 'Streak paused at ' + sk.n : 'Thanks for the honest answer') : sk.n + (sk.n === 1 ? ' day' : ' days') + ' in a row') + '</b>' +
+      '<span>' + (sk.paused ? (sk.n ? 'One day over does not undo the good ones. Answer tomorrow and it picks up from here.' : 'Today is a number, not a verdict. Answer tomorrow to start your streak.') : next ? (next[1] - sk.n) + ' more ' + (next[1] - sk.n === 1 ? 'day' : 'days') + ' to the ' + next[1] + '-day medal.' : 'You hold the 30-day medal. Keep it going.') + '</span></div></div>';
+  }
+  function balanceFormHTML() {
+    var b = state.balances || [], last = b.length ? b[b.length - 1] : null;
+    var row = function (id, label, prev) { return '<div><label class="f" for="bal-' + id + '">' + label + '</label><div class="coach-money"><span aria-hidden="true">$</span><input type="text" id="bal-' + id + '" name="' + id + '" inputmode="decimal" placeholder="0.00"></div>' + (prev != null ? '<p class="coach-prev">Last time: ' + fmt(prev) + '</p>' : '') + '</div>'; };
+    return '<div class="coach-eyebrow"><span>Weekly balance check</span><span>2 minutes</span></div><p class="coach-q">Where do you stand?</p><p class="coach-sub">Open your bank app and copy what you see. This keeps your goals real.</p>' +
+      '<form class="fields coach-bal" data-form="balances" autocomplete="off">' + row('checking', 'Checking', last && last.checking) + row('savings', 'Savings and emergency fund', last && last.savings) + row('debt', 'Credit card balances, total', last && last.debt) +
+      '<button class="btn" type="submit">Save this week</button><p class="err" role="alert"></p></form>' +
+      '<p class="coach-private">' + icon('check') + '<span>These numbers stay on this phone. Nobody else sees them.</span></p>' +
+      '<button class="link" type="button" data-act="coachBalSkip">Not now</button>';
+  }
+  function renderDailyCoach() {
+    var el = $('#dailyCoachDyn'); if (!el) return;
+    var C = TakeControlCoach, t = V.today, ctx = coachCtx(), A = (state.answers || {})[t] || {}, sk = streakInfo(state, t);
+    var isToday = t === todayNum(), due = C.balanceDue(state.balances || [], t, ctx.dow, state.startDay) && coachBalSkip !== t;
+    var h;
+    // Sunday leads with the balance check. On other days an overdue check waits until the questions are answered.
+    if (isToday && (coachBalOpen || (due && ctx.dow === 0))) h = balanceFormHTML();
+    else if (!confirmed(state, t)) {
+      var q1 = C.anchor(ctx);
+      h = '<div class="coach-eyebrow"><span>Today’s question</span><span>1 of 2</span></div><p class="coach-q">' + esc(q1.text) + '</p>' +
+        '<div class="coach-yn"><button class="coach-yes" type="button" data-act="coachAns" data-q="1" data-a="y">Yes</button><button class="coach-no" type="button" data-act="coachAns" data-q="1" data-a="n">' + (q1.kind === 'logged' ? 'Add more' : 'No') + '</button></div>' +
+        '<p class="coach-sub">' + (sk.n ? sk.n + '-day streak. Answer today to keep it going.' : 'Answer today to start a streak.') + '</p>';
+    } else {
+      var over = sk.paused, q2 = A.q2 ? C.byId[A.q2] : C.second(ctx);
+      h = coachStreakHTML(sk);
+      if (over && !A.why) h += '<p class="coach-q small">What pushed today over?</p><div class="coach-chips">' + C.reasons.map(function (r) { return '<button type="button" data-act="coachWhy" data-id="' + r.id + '">' + esc(r.label) + '</button>'; }).join('') + '</div>';
+      else if (over && C.reasonById[A.why]) h += coachLesson(C.reasonById[A.why].lesson, 'A short lesson for today');
+      if (!A.a2 && q2) h += '<div class="coach-eyebrow" style="margin-top:16px"><span>One more</span><span>2 of 2</span></div><p class="coach-q small">' + esc(q2.text) + '</p>' +
+        '<div class="coach-yn"><button class="coach-yes" type="button" data-act="coachAns" data-q="' + q2.id + '" data-a="y">Yes</button><button class="coach-no" type="button" data-act="coachAns" data-q="' + q2.id + '" data-a="n">Not yet</button></div>';
+      else if (A.a2) h += '<p class="coach-done">' + (A.a2 === 'y' ? 'Good. That is how the habit gets built.' : 'Noted. Tomorrow is another chance.') + ' You are done for today.</p>' + (A.a2 === 'n' && q2 && !over ? coachLesson(q2.lesson, 'A short lesson for this') : '');
+    }
+    if (isToday && due && ctx.dow !== 0 && !coachBalOpen && confirmed(state, t)) h += '<button class="coach-lesson" type="button" data-act="balanceOpen"><small>Due this week</small><b>Weekly balance check</b><span>Three numbers · 2 minutes →</span></button>';
+    el.innerHTML = h;
+    var ts = $('#todayStrip'); if (ts) ts.innerHTML = window.TakeControlLevels ? levelStripHTML(TakeControlLevels.progress(state)) : '';
+    // the goal, always in view
+    var g = state.goals && state.goals.ef, ge = $('#coachGoalDyn');
+    if (!g) ge.innerHTML = '<div class="lbl">Your goal</div><p class="coach-goal-name">No goal set yet</p><button class="btn alt" type="button" data-act="sub" data-sub="goals">Set my first goal</button>';
+    else {
+      var pr = efAdvice(state, t).pr, nm = pr.saved < 10000 ? ['f100', 10000] : pr.saved < 50000 ? ['f500', 50000] : pr.saved < pr.target ? ['full', pr.target] : null;
+      ge.innerHTML = '<div class="lbl">Your goal</div><div class="coach-goal-top"><b class="coach-goal-name">Emergency fund</b><span><b>' + fmt(pr.saved) + '</b> of ' + fmt(pr.target) + '</span></div>' +
+        '<div class="meter" role="img" aria-label="' + Math.round(pr.pct * 100) + ' percent of your emergency fund target"><i style="width:' + Math.max(0, Math.min(100, pr.pct * 100)).toFixed(1) + '%"></i></div>' +
+        '<div class="coach-goal-next">' + (nm ? coachMedal(nm[0], false) + '<span>Next medal at ' + fmt(nm[1]) + '. ' + fmt(Math.max(0, nm[1] - pr.saved)) + ' to go.</span>' : coachMedal('full', true) + '<span>Target reached. Open Goals to set the next one.</span>') + '</div>' +
+        '<button class="link" type="button" data-act="sub" data-sub="goals">Open my goal</button>';
+    }
+  }
+  function coachAnswer(q, a) {
+    var t = todayNum(); if (V.today !== t) { render(); return; }
+    if (!state.answers) state.answers = {};
+    var A = state.answers[t] || (state.answers[t] = {});
+    if (q === '1') {
+      var dp = dayPlan(state, t);
+      if (a === 'y') checkIn(state, t);
+      else if (dp.spentToday > 0) { setView('today'); setSub('entry'); var qa = $('#eAmt'); if (qa) setTimeout(function () { qa.focus(); }, 350); return; }
+      else { checkIn(state, t); state.checkins[t].over = true; }
+    } else if (TakeControlCoach.byId[q]) { A.q2 = q; A.a2 = a === 'y' ? 'y' : 'n'; }
+    save(); render();
+  }
+  function bankNudge() { return ''; if (state.sample) return ''; var since = state.lastImportDay == null ? null : V.today - state.lastImportDay, sat = new Date(V.today * DAY).getUTCDay() === 6; if (!(sat && since !== 0) && !(since != null && since >= 8)) return ''; return '<p class="hint" style="margin-top:12px"><button class="link" type="button" data-act="sub" data-sub="bank" style="padding:0;min-height:0">' + (sat ? 'Saturday reconcile is due. Bring in this week\'s bank transactions.' : 'It has been ' + since + ' days since your last reconcile.') + '</button></p>'; }
   function streakLine() {
     const today=V.today, sk=streakInfo(state,today), path=pathProgress(state,today);
     const ms=milestoneList(state,today), next=path.steps[path.stage];
@@ -2587,7 +2689,7 @@ function nextTarget(state) {
     const segments=Array.from({length:10},(_,i)=>'<span><i style="width:'+Math.min(100,Math.max(0,pct*10-i*100))+'%"></i></span>').join('');
     return '<div class="path"><div class="lbl">Financial progress</div><div class="step-heading">'+medalIcon('step'+path.stage,true)+'<b>Step '+path.stage+' of 7 · '+path.steps[Math.max(0,path.stage-1)][0]+'</b></div>'+
       '<div class="academy-top"><div class="step-meter" aria-hidden="true">'+segments+'</div><b>'+pct+'%</b></div>'+
-      '<p>'+(next?'Next · '+next[0]+' — '+(path.stage===1?(7-next[1])+' more check-in'+(next[1]===6?'':'s'):next[3])+(path.stage===3||path.stage===4?' · '+fmtC(Math.max(0,next[2]-next[1]))+' to go':''):'All seven steps reached!')+'</p>'+
+      '<p>'+(next?'Next · '+next[0]+': '+(path.stage===1?(7-next[1])+' more check-in'+(next[1]===6?'':'s'):next[3])+(path.stage===3||path.stage===4?' · '+fmtC(Math.max(0,next[2]-next[1]))+' to go':''):'All seven steps reached!')+'</p>'+
       '<details><summary>🔥 '+(sk.n?sk.n+'-day streak':'Start a streak')+'　🏅 '+ms.filter(m=>m.won).length+' achievements</summary>'+
       '<p>Confirm each day within your allowance to build a streak. Your best is '+sk.best+' days. Every check-in counts toward tracking, even on a tough day.</p>'+
       '<ol>'+path.steps.map(([name,,,text],i)=>'<li>'+(i<path.stage?'✓ ':'')+'<b>'+name+'</b> · '+text+'</li>').join('')+'</ol>'+goals+
@@ -2758,7 +2860,7 @@ function nextTarget(state) {
     var habit = best ? '<b>' + esc(best.c.name) + '</b><small>down ' + fmt(best.d) + ' vs ' + monthName(ppk) + '</small>' : '<b>' + under + ' days</b><small>under allowance</small>';
     return foldCard('recap', 'recap', esc(monthName(pk)) + ' in three numbers', '<div class="recap">' +
       '<div><span class="lbl">Spent vs plan</span><b class="' + (diff >= 0 ? 'pos' : 'neg') + '">' + (diff >= 0 ? fmt(diff) + ' under' : fmt(-diff) + ' over') + '</b><small>' + fmt(m1.totalSpent) + ' of ' + fmt(m1.totalLimit) + '</small></div>' +
-      '<div><span class="lbl">Fund</span>' + (ef == null ? '<b>—</b><small>no goal set</small>' : '<b class="pos">' + (ef >= 0 ? '+' : '') + fmt(ef) + '</b><small>' + fmt(efSaved(state, pr[1])) + ' total</small>') + '</div>' +
+      '<div><span class="lbl">Fund</span>' + (ef == null ? '<b>--</b><small>no goal set</small>' : '<b class="pos">' + (ef >= 0 ? '+' : '') + fmt(ef) + '</b><small>' + fmt(efSaved(state, pr[1])) + ' total</small>') + '</div>' +
       '<div><span class="lbl">One habit</span>' + habit + '</div></div>' +
       '<p class="hint" style="margin:6px 0 0">' + (diff >= 0 ? (who() ? esc(who()) + ', that' : 'That') + ' is a month that worked. Same plan again.' : 'Over by ' + fmt(-diff) + '. Not a failure, a number. Lower one limit or raise one line, then move on.') + '</p>', false);
   }
@@ -3108,6 +3210,16 @@ function nextTarget(state) {
       if (ea == null || ea <= 0) { ee.textContent = 'Enter an amount greater than zero.'; return; }
       return logFund(f.elements.mode.value, ea);
     }
+    if (k === 'balances') {
+      var bv = function (n) { var raw = f.elements[n].value.trim(); return raw === '' ? null : money(raw); };
+      var bc = bv('checking'), bs = bv('savings'), bd = bv('debt'), berr = f.querySelector('.err');
+      if ([bc, bs, bd].some(function (x) { return x !== null && (x == null || isNaN(x)); }) || (bs != null && bs < 0) || (bd != null && bd < 0)) { berr.textContent = 'Enter each balance as a number, like 1250.40.'; return; }
+      if (bc == null && bs == null && bd == null) { berr.textContent = 'Enter at least one balance.'; return; }
+      var bt = todayNum(); state.balances = (state.balances || []).filter(function (r) { return r.day !== bt; }); state.balances.push({ day: bt, checking: bc, savings: bs, debt: bd });
+      if (bc != null) { state.anchor = { day: bt, ts: Date.now(), balance: bc }; state.lastBalanceMatchDay = bt; }
+      if (bs != null && state.goals.ef) { state.goals.ef.base = bs; state.goals.ef.baseDay = bt; state.goals.ef.baseTs = Date.now(); }
+      coachBalOpen = false; coachBalSkip = bt; save(); render(); return;
+    }
     if (k === 'efbal') {
       var eb = money(f.elements.bal.value), er3 = f.querySelector('.err');
       if (eb == null || eb < 0) { er3.textContent = 'Enter the balance as a number, like 250.'; return; }
@@ -3258,6 +3370,10 @@ function nextTarget(state) {
       case 'lessonGo': { openLesson = null; var vv = b.getAttribute('data-view'), ss = b.getAttribute('data-sub'); if (state.budget.done) { setView(vv); if (ss) setSub(ss); } else renderPlan(); break; }
       case 'shareWeek': { var ws3 = weekOf(V.today); shareWeek(weekGraphicSVG(ws3, weekStats(state, ws3, V.today), true), ws3); break; }
       case 'kept': { var rv = state.reviews.find(function (r) { return r.s === parseInt(b.getAttribute('data-s'), 10); }); if (rv) { rv.kept = b.getAttribute('data-v') === '1'; save(); renderReview(); } break; }
+      case 'coachAns': coachAnswer(b.getAttribute('data-q'), b.getAttribute('data-a')); break;
+      case 'coachWhy': { var cw = todayNum(), cid = b.getAttribute('data-id'); if (TakeControlCoach.reasonById[cid]) { if (!state.answers) state.answers = {}; (state.answers[cw] || (state.answers[cw] = {})).why = cid; save(); render(); } break; }
+      case 'coachBalSkip': coachBalSkip = V.today; coachBalOpen = false; render(); break;
+      case 'balanceOpen': { var mm = $('#moreMenu'); if (mm && mm.open) mm.close(); coachBalOpen = true; coachBalSkip = null; sub = 'spend'; setView('today'); window.scrollTo({ top: 0 }); break; }
       case 'checkIn': if(V.today!==todayNum()){render();break;} checkIn(state,todayNum()); save(); render(); break;
       case 'goalDone':
         if (!state.completedGoals) state.completedGoals={};
@@ -3380,6 +3496,8 @@ function nextTarget(state) {
     out.imported = Object.assign({}, older.imported || {}, newer.imported || {});
     out.inbox = [];
     out.checkins=Object.assign({},older.checkins,newer.checkins);
+    out.answers=Object.assign({},older.answers,newer.answers);
+    var balByDay={};(older.balances||[]).concat(newer.balances||[]).forEach(function(r){balByDay[r.day]=r;});out.balances=Object.keys(balByDay).map(function(k){return balByDay[k];}).sort(function(a,b){return a.day-b.day;});
     out.completedGoals=Object.assign({},older.completedGoals,newer.completedGoals);
     for (const k of ['pathStage','fundHigh','moneyXPHigh','moneyLevelSeen']) out[k]=Math.max(a[k]||0,b[k]||0);
     out.lastBackupDay = Math.max(a.lastBackupDay || 0, b.lastBackupDay || 0) || null;

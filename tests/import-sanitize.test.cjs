@@ -77,3 +77,16 @@ test('follow-ups: saved password is cleared, voice code is gone, CI actions are 
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'financial-insights-tests.yml'), 'utf8');
   for (const m of wf.matchAll(/uses: (\S+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, m[1]);
 });
+
+test('coach answers and weekly balances are validated on import', () => {
+  const s = base();
+  s.checkins = { '20000': { spent: 0, allowance: 7800, over: true }, '20001': { spent: 0, allowance: 7800, over: PAY } };
+  s.answers = { '20000': { q2: 'home-meal', a2: 'y', why: 'eat', extra: PAY }, '20001': { q2: PAY, a2: 'y' }, 'x': { a2: 'y' }, '20002': { a2: 'maybe' }, '20003': null };
+  s.balances = [{ day: 20000, checking: 126240, savings: 27500, debt: null }, { day: 20001, checking: PAY }, null, { day: -1, checking: 1 }, { day: 20002, checking: 1.5 }];
+  const out = run(s);
+  assert.equal(out.checkins['20000'].over, true); assert.equal(out.checkins['20001'].over, undefined);
+  assert.deepEqual(Object.keys(out.answers), ['20000']);
+  assert.deepEqual(out.answers['20000'], { q2: 'home-meal', a2: 'y', why: 'eat' });
+  assert.deepEqual(out.balances, [{ day: 20000, checking: 126240, savings: 27500, debt: null }]);
+  assert.ok(!JSON.stringify(out).includes('onerror'));
+});

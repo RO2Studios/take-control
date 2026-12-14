@@ -124,12 +124,13 @@ test('daily check-in survives reload and purchase retry leaves the ledger alone'
  await capture('welcome');
  await page.locator('[data-act="startExample"]').click();
  await capture('today');
- const action=await page.locator('[data-act="openCheck"]').boundingBox();
- assert.ok(action.y+action.height<770);
+ const action=await page.locator('#dailyCoach [data-act="coachAns"][data-a="y"]').boundingBox();
+ assert.ok(action.y+action.height<770,'the daily question is answerable without scrolling');
  if(process.env.DAILY_PREVIEW)await page.locator('#pathRoot').screenshot({path:path.join(process.env.DAILY_PREVIEW,'progress.png')});
- await page.locator('[data-act="checkIn"]').click();
+ await page.locator('#dailyCoach [data-act="coachAns"][data-q="1"][data-a="y"]').click();
  await page.reload();
- assert.match(await page.locator('#pathRoot').innerText(),/Checked in today/);
+ assert.match(await page.locator('#dailyCoach').innerText(),/in a row|Streak paused/);
+ assert.equal(await page.locator('#dailyCoach [data-act="coachAns"][data-q="1"]').count(),0,'the first question stays answered after reload');
  const ledger=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneyAhead.v2')).tx);
  const initial=await ledger();
  await page.locator('[data-act="openCheck"]').click();

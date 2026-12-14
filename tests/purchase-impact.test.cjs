@@ -201,3 +201,22 @@ test('seven financial steps require weekly consistency and personal goal confirm
  assert.equal(evaluate('pathProgress(journey,TODAY).stage'),6);
  assert.equal(evaluate("journey.completedGoals={debt:true};pathProgress(journey,TODAY).stage"),7);
 });
+
+test('an over day or one missed day pauses a streak; two missed days reset it', () => {
+ evaluate(`var pz=makeBlank();pz.budget.cats=[{id:'c1',name:'Food',grp:'need',limit:310000}];
+  for(let i=0;i<3;i++)checkIn(pz,TODAY+i);`);
+ assert.equal(evaluate('streakInfo(pz,TODAY+2).n'),3);
+ evaluate('checkIn(pz,TODAY+3);pz.checkins[TODAY+3].over=true');
+ assert.equal(evaluate('streakInfo(pz,TODAY+3).n'),3,'an honest No holds the streak');
+ assert.equal(evaluate('streakInfo(pz,TODAY+3).paused'),true);
+ assert.equal(evaluate('streakInfo(pz,TODAY+3).today'),false);
+ evaluate('checkIn(pz,TODAY+4)');
+ assert.equal(evaluate('streakInfo(pz,TODAY+4).n'),4,'it picks up the next day');
+ evaluate('checkIn(pz,TODAY+6)');
+ assert.equal(evaluate('streakInfo(pz,TODAY+6).n'),5,'one missed day is forgiven');
+ assert.equal(evaluate('streakInfo(pz,TODAY+8).n'),5,'still alive two days later');
+ assert.equal(evaluate('streakInfo(pz,TODAY+9).n'),0,'gone after two missed days');
+ evaluate('checkIn(pz,TODAY+9)');
+ assert.equal(evaluate('streakInfo(pz,TODAY+9).n'),1);
+ assert.equal(evaluate('streakInfo(pz,TODAY+9).best'),5);
+});

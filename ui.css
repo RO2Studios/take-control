@@ -92,7 +92,9 @@ body:not([data-sub="spend"]) .greeting { font-size: 18px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body[data-sub="entry"] #todayGrid, body[data-sub="check"] #todayGrid { display: block; max-width: 560px; margin: 0 auto; }
 @media (min-width: 900px) {
-  body[data-sub="spend"] #todayGrid { grid-template-areas: "daily coming" "daily actions" "extras extras"; align-items: start; }
+  body[data-sub="spend"] #todayGrid { grid-template-areas: "dcoach dgoal" "daily coming" "daily actions" "extras extras"; align-items: start; }
+  body[data-sub="spend"] #dailyCoach { grid-area: dcoach; }
+  body[data-sub="spend"] #coachGoal { grid-area: dgoal; }
   body[data-sub="spend"] #daily { grid-area: daily; }
   body[data-sub="spend"] #dayUpcoming { grid-area: coming; }
   body[data-sub="spend"] #homeActions { grid-area: actions; }
@@ -649,10 +651,10 @@ body .wrap h1 { min-width:0; gap:14px; font-size:29px; line-height:1.15; }
 
 /* Journey card lives on Today; other tabs get their own content above the fold */
 /* Level strip: the slim form of the level card on every screen except Today */
-#moneyLevelRoot .ml-strip{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--ink);}
-#moneyLevelRoot .ml-strip:focus-visible{outline:3px solid #15803d;outline-offset:2px;}
-#moneyLevelRoot .ml-strip-icon{flex:none;width:34px;height:34px;display:grid;place-items:center;}
-#moneyLevelRoot .ml-strip-icon img,#moneyLevelRoot .ml-strip-icon svg{width:34px;height:34px;object-fit:contain;display:block;}
+:is(#moneyLevelRoot,#todayStrip) .ml-strip{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--ink);}
+:is(#moneyLevelRoot,#todayStrip) .ml-strip:focus-visible{outline:3px solid #15803d;outline-offset:2px;}
+:is(#moneyLevelRoot,#todayStrip) .ml-strip-icon{flex:none;width:34px;height:34px;display:grid;place-items:center;}
+:is(#moneyLevelRoot,#todayStrip) .ml-strip-icon img,:is(#moneyLevelRoot,#todayStrip) .ml-strip-icon svg{width:34px;height:34px;object-fit:contain;display:block;}
 .ml-strip-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;}
 .ml-strip-top{display:flex;align-items:center;gap:10px;}
 .ml-strip-top b{font-size:13px;font-weight:800;white-space:nowrap;}
@@ -764,8 +766,10 @@ body[data-view="today"]:is([data-sub="check"],[data-sub="entry"]) #moneyLevelRoo
 #dailyExtras .path .lbl {margin-bottom:4px}
 
 @media(max-width:899px) {
+ body[data-sub="spend"] #dailyCoach {order:-5}
+ body[data-sub="spend"] #coachGoal {order:-4}
+ body[data-sub="spend"] #homeActions {order:-3}
  body[data-sub="spend"] #daily {order:-2}
- body[data-sub="spend"] #homeActions {order:-1}
 }
 
 /* Academy paths, practice and progress */
@@ -870,3 +874,56 @@ body[data-view="today"]:is([data-sub="check"],[data-sub="entry"]) #moneyLevelRoo
 }
 @media(max-width:360px){.medal-hero h2{font-size:19px}.medal-filters button{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){#medalDetail[open] .earned svg {animation:badgeArrival .35s ease-out}}
+
+/* ---- Daily coach ---- */
+.coach-hide{display:none!important;}
+#dailyCoach.coach-card{background:#0f4a2c;color:#fff;border-radius:22px;border-color:#0f4a2c;}
+.coach-eyebrow{display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#b9e2c8;}
+.coach-q{margin:12px 0 16px;font-family:var(--font-display);font-size:24px;font-weight:800;line-height:1.25;letter-spacing:-.01em;color:#fff;}
+.coach-q.small{font-size:20px;margin:10px 0 14px;}
+.coach-sub{margin:14px 0 0;font-size:13px;line-height:1.45;color:#d3ecdc;}
+.coach-yn{display:flex;gap:10px;}
+.coach-yn button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:56px;border-radius:16px;font-size:18px;font-weight:800;text-align:center;}
+.coach-yn .coach-yes{background:#fff;color:#0f4a2c;}
+.coach-yn .coach-no{border:2px solid #fff;color:#fff;}
+#dailyCoach button:focus-visible,#dailyCoach input:focus-visible{outline:3px solid #ffdc9e;outline-offset:2px;}
+.coach-result{display:flex;align-items:center;gap:14px;}
+.coach-result b{display:block;font-size:20px;font-weight:800;color:#fff;}
+.coach-result span{display:block;margin-top:2px;font-size:14px;line-height:1.4;color:#d3ecdc;}
+.coach-medal{flex:none;display:block;width:64px;height:64px;}
+.coach-medal svg{display:block;width:100%;height:100%;}
+.coach-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.coach-chips button{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:6px 10px;border:1.5px solid #9fd0b3;border-radius:14px;color:#fff;font-size:15px;font-weight:600;text-align:center;}
+.coach-done{margin:14px 0 0;font-size:15px;line-height:1.45;color:#fff;}
+.coach-lesson{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;width:100%;margin-top:14px;padding:14px 16px;border-radius:16px;background:#fff;color:#12222c;}
+.coach-lesson small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4a5c67;}
+.coach-lesson b{font-size:17px;font-weight:800;line-height:1.25;}
+.coach-lesson span{font-size:14px;font-weight:700;color:#15803d;}
+#dailyCoach .coach-bal{margin-top:14px;display:grid;gap:14px;}
+#dailyCoach .coach-bal label.f{color:#fff;font-size:15px;font-weight:700;margin-bottom:6px;}
+.coach-money{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border-radius:14px;background:#fff;color:#12222c;}
+.coach-money span{font-size:18px;font-weight:700;color:#4a5c67;}
+#dailyCoach .coach-money input{all:unset;flex:1;min-width:0;min-height:52px;font-size:20px;font-weight:700;color:#12222c;}
+#dailyCoach .coach-money input::placeholder{color:#8a99a3;}
+.coach-money:focus-within{outline:3px solid #ffdc9e;outline-offset:2px;}
+.coach-prev{margin:6px 0 0;font-size:13px;color:#d3ecdc;}
+#dailyCoach .coach-bal .btn{background:#fff;color:#0f4a2c;border-color:#fff;}
+#dailyCoach .coach-bal .err{color:#ffdc9e;}
+.coach-private svg{flex:none;width:18px;height:18px;}
+.coach-private{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:13px;color:#d3ecdc;}
+#dailyCoach .link{color:#fff;}
+#coachGoal .coach-goal-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 0 10px;}
+.coach-goal-name{font-size:17px;font-weight:800;margin:6px 0 10px;}
+#coachGoal .coach-goal-top .coach-goal-name{margin:0;}
+#coachGoal .coach-goal-top span{font-size:15px;color:var(--ink-2);}
+#coachGoal .coach-goal-top span b{color:var(--ink);}
+.coach-goal-next{display:flex;align-items:center;gap:12px;margin:12px 0 4px;font-size:14px;line-height:1.4;color:var(--ink-2);}
+.coach-goal-next .coach-medal{width:52px;height:52px;}
+#todayStrip{margin:0 0 14px;}
+body:not([data-sub="spend"]) #todayStrip{display:none;}
+#dailyCoach .coach-bal{grid-template-columns:minmax(0,1fr);}
+#dailyCoach .coach-bal>*{min-width:0;}
+.coach-money{box-sizing:border-box;width:100%;}
+#dailyCoach .coach-money input{width:0;}
+#dailyCoach .coach-bal .btn{box-sizing:border-box;width:100%;}
+#dailyCoach .link{font-size:14px;font-weight:600;text-decoration:underline;min-height:44px;}
