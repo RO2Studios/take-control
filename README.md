@@ -80,3 +80,26 @@ Medals are recorded with the budget in the existing milestones map. Older
 challenge wins keep their general award. Individual challenge medals need a
 recorded result for that challenge. The offline app caches the three 3×3
 medal sheets alongside the Academy sheet.
+
+## Daily coach
+
+Today leads with a daily check-in instead of a ledger. The first question
+confirms the day: with purchases logged it confirms the total, otherwise it
+asks whether everyday spending stayed under the daily allowance. A second
+question follows from the bank in `coach.js`: timely on payday, the day before
+payday and Mondays, and a rotation on other days. Question and reason IDs are
+permanent keys in `moneyAhead.v2.answers`.
+
+A No is recorded as a check-in marked `over`. It pauses the streak instead of
+resetting it, asks what pushed the day over, and offers the Academy lesson
+that fits. One missed day also pauses a streak. Two missed days reset it.
+
+On Sundays the check-in opens with the weekly balance check: checking,
+savings and card debt. Checking updates the forecast balance and savings
+updates the emergency fund. Entries are kept in `moneyAhead.v2.balances`.
+Balance check is also in More.
+
+Logging purchases is optional. The daily budget card appears on Today only
+when purchases were logged in the last 14 days. Bank match is no longer in
+the menu. The level strip is the one progress score on Today. The seven
+financial steps and every medal remain in My Achievements.

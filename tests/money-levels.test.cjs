@@ -48,8 +48,8 @@ test('integrated UI is compact by default, expandable, and retains existing Toda
  assert.ok(html.includes("if(pick===lesson.q.answer && !state.learned[id])"));
  assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
  assert.ok(sw.includes("'money-levels.js'"));
- assert.ok(sw.includes('takecontrol-v72'));
- assert.ok(html.includes('ui.css?v=72'));
+ assert.ok(sw.includes('takecontrol-v73'));
+ assert.ok(html.includes('ui.css?v=73'));
  for(const m of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 });
 
