@@ -884,8 +884,8 @@ body[data-view="today"]:is([data-sub="check"],[data-sub="entry"]) #moneyLevelRoo
 .coach-sub{margin:14px 0 0;font-size:13px;line-height:1.45;color:#d3ecdc;}
 .coach-yn{display:flex;gap:10px;}
 .coach-yn button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:56px;border-radius:16px;font-size:18px;font-weight:800;text-align:center;}
-.coach-yes{background:#fff;color:#0f4a2c;}
-.coach-no{border:2px solid #fff;color:#fff;}
+.coach-yn .coach-yes{background:#fff;color:#0f4a2c;}
+.coach-yn .coach-no{border:2px solid #fff;color:#fff;}
 #dailyCoach button:focus-visible,#dailyCoach input:focus-visible{outline:3px solid #ffdc9e;outline-offset:2px;}
 .coach-result{display:flex;align-items:center;gap:14px;}
 .coach-result b{display:block;font-size:20px;font-weight:800;color:#fff;}
@@ -899,8 +899,17 @@ body[data-view="today"]:is([data-sub="check"],[data-sub="entry"]) #moneyLevelRoo
 .coach-lesson small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4a5c67;}
 .coach-lesson b{font-size:17px;font-weight:800;line-height:1.25;}
 .coach-lesson span{font-size:14px;font-weight:700;color:#15803d;}
-#dailyCoach .coach-bal{margin-top:14px;padding:16px;border-radius:16px;background:#fff;color:#12222c;}
-#dailyCoach .coach-bal .hint{color:#4a5c67;}
+#dailyCoach .coach-bal{margin-top:14px;display:grid;gap:14px;}
+#dailyCoach .coach-bal label.f{color:#fff;font-size:15px;font-weight:700;margin-bottom:6px;}
+.coach-money{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border-radius:14px;background:#fff;color:#12222c;}
+.coach-money span{font-size:18px;font-weight:700;color:#4a5c67;}
+#dailyCoach .coach-money input{all:unset;flex:1;min-width:0;min-height:52px;font-size:20px;font-weight:700;color:#12222c;}
+#dailyCoach .coach-money input::placeholder{color:#8a99a3;}
+.coach-money:focus-within{outline:3px solid #ffdc9e;outline-offset:2px;}
+.coach-prev{margin:6px 0 0;font-size:13px;color:#d3ecdc;}
+#dailyCoach .coach-bal .btn{background:#fff;color:#0f4a2c;border-color:#fff;}
+#dailyCoach .coach-bal .err{color:#ffdc9e;}
+.coach-private svg{flex:none;width:18px;height:18px;}
 .coach-private{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:13px;color:#d3ecdc;}
 #dailyCoach .link{color:#fff;}
 #coachGoal .coach-goal-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 0 10px;}
@@ -912,3 +921,9 @@ body[data-view="today"]:is([data-sub="check"],[data-sub="entry"]) #moneyLevelRoo
 .coach-goal-next .coach-medal{width:52px;height:52px;}
 #todayStrip{margin:0 0 14px;}
 body:not([data-sub="spend"]) #todayStrip{display:none;}
+#dailyCoach .coach-bal{grid-template-columns:minmax(0,1fr);}
+#dailyCoach .coach-bal>*{min-width:0;}
+.coach-money{box-sizing:border-box;width:100%;}
+#dailyCoach .coach-money input{width:0;}
+#dailyCoach .coach-bal .btn{box-sizing:border-box;width:100%;}
+#dailyCoach .link{font-size:14px;font-weight:600;text-decoration:underline;min-height:44px;}

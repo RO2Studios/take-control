@@ -2625,7 +2625,7 @@ function nextTarget(state) {
   }
   function balanceFormHTML() {
     var b = state.balances || [], last = b.length ? b[b.length - 1] : null;
-    var row = function (id, label, prev) { return '<div><label class="f" for="bal-' + id + '">' + label + '</label><div class="currency-input"><span aria-hidden="true">$</span><input type="text" id="bal-' + id + '" name="' + id + '" inputmode="decimal" placeholder="0.00"></div>' + (prev != null ? '<p class="hint" style="margin:4px 0 0">Last time: ' + fmt(prev) + '</p>' : '') + '</div>'; };
+    var row = function (id, label, prev) { return '<div><label class="f" for="bal-' + id + '">' + label + '</label><div class="coach-money"><span aria-hidden="true">$</span><input type="text" id="bal-' + id + '" name="' + id + '" inputmode="decimal" placeholder="0.00"></div>' + (prev != null ? '<p class="coach-prev">Last time: ' + fmt(prev) + '</p>' : '') + '</div>'; };
     return '<div class="coach-eyebrow"><span>Weekly balance check</span><span>2 minutes</span></div><p class="coach-q">Where do you stand?</p><p class="coach-sub">Open your bank app and copy what you see. This keeps your goals real.</p>' +
       '<form class="fields coach-bal" data-form="balances" autocomplete="off">' + row('checking', 'Checking', last && last.checking) + row('savings', 'Savings and emergency fund', last && last.savings) + row('debt', 'Credit card balances, total', last && last.debt) +
       '<button class="btn" type="submit">Save this week</button><p class="err" role="alert"></p></form>' +
